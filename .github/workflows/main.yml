@@ -17,18 +17,16 @@ jobs:
           distribution: 'temurin'
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Unzip and Build Debug APK
+      - name: Unzip, Generate Keystore and Build Debug APK
         run: |
           if ls *.zip 1> /dev/null 2>&1; then
             unzip -o "*.zip" -d project_files
           fi
           SETTINGS_FILE=$(find . -name "settings.gradle*" | head -n 1)
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "Loyiha fayllari topilmadi! Repozitoriy tarkibi:"
-            ls -la
-            exit 1
-          fi
           cd "$(dirname "$SETTINGS_FILE")"
+          if [ ! -f "debug.keystore" ]; then
+            keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
             ./gradlew assembleDebug
@@ -40,5 +38,6 @@ jobs:
         with:
           name: app-debug
           path: "**/build/outputs/apk/debug/*.apk"
+
 
 
